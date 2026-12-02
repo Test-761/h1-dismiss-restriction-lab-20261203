@@ -1,0 +1,39 @@
+name: H1 artifact name server validation
+
+on:
+  push:
+    branches: [h1-review-dismiss-probe]
+
+permissions:
+  contents: read
+
+jobs:
+  create_control:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Submit one path-shaped artifact name to own run
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const token = process.env.ACTIONS_RUNTIME_TOKEN;
+            if (!token) throw new Error('Runtime token unavailable');
+            const claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString());
+            const scopes = claims.scp.split(' ').filter(scope => scope.startsWith('Actions.Results:'));
+            if (scopes.length !== 1) throw new Error('Unexpected result scope');
+            const ids = scopes[0].split(':');
+            if (ids.length !== 3) throw new Error('Unexpected result IDs');
+            const origin = new URL(process.env.ACTIONS_RESULTS_URL).origin;
+            const response = await fetch(`${origin}/twirp/github.actions.results.api.v1.ArtifactService/CreateArtifact`, {
+              method: 'POST',
+              headers: {Authorization: `Bearer ${token}`, 'Content-Type': 'application/json'},
+              body: JSON.stringify({
+                workflowRunBackendId: ids[1],
+                workflowJobRunBackendId: ids[2],
+                name: '../h1-artifact-name-probe',
+                version: 7,
+                mimeType: 'application/zip'
+              })
+            });
+            const result = await response.json();
+            core.info(`H1_ARTIFACT_NAME_HTTP=${response.status}`);
+            core.info(`H1_ARTIFACT_NAME_RESULT=${result.code ?? result.ok}:${result.msg ?? ''}`);

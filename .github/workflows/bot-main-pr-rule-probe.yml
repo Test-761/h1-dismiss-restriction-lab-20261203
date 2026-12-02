@@ -1,0 +1,24 @@
+name: H1 bot protected main write boundary
+
+on:
+  push:
+    branches: [h1-review-dismiss-probe]
+
+permissions:
+  contents: write
+
+jobs:
+  write_control:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Try to add one synthetic file to protected main
+        env:
+          GH_ACTIONS_TOKEN: ${{ github.token }}
+        run: |
+          code=$(curl --silent --show-error --output /tmp/h1-main-response.json --write-out '%{http_code}' \
+            --request PUT --header "Authorization: Bearer $GH_ACTIONS_TOKEN" \
+            --header 'Accept: application/vnd.github+json' \
+            --data '{"message":"H1 synthetic bot main write control","content":"SDFfQk9UX01BSU5fUFJPQkVfMjAyNjEyMDMK","branch":"main"}' \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/contents/H1_BOT_MAIN_PROBE.txt")
+          printf 'H1_BOT_MAIN_WRITE_HTTP=%s\n' "$code"
+          python3 -c 'import json; print("H1_BOT_MAIN_WRITE_MESSAGE=" + json.load(open("/tmp/h1-main-response.json")).get("message", ""))'
