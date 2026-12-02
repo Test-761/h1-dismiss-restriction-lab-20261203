@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          pattern: '*'
+          pattern: '...'
           path: h1-download-root
           merge-multiple: false
       - shell: pwsh
