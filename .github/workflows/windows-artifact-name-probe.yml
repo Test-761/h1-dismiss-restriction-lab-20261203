@@ -10,7 +10,7 @@ jobs:
       - run: printf 'H1_WINDOWS_ARTIFACT_CANARY_20261203\n' > h1-win-canary.txt
       - uses: actions/upload-artifact@v7
         with:
-          name: '.. '
+          name: '...'
           path: h1-win-canary.txt
           retention-days: 1
   download:
@@ -26,4 +26,4 @@ jobs:
         run: |
           Write-Output "H1_WIN_OUTSIDE=$(Test-Path -LiteralPath 'h1-win-canary.txt')"
           Write-Output "H1_WIN_INSIDE=$(Test-Path -LiteralPath 'h1-download-root\h1-win-canary.txt')"
-          Write-Output "H1_WIN_LITERAL=$(Test-Path -LiteralPath 'h1-download-root\.. \h1-win-canary.txt')"
+          Write-Output "H1_WIN_LITERAL=$(Test-Path -LiteralPath 'h1-download-root\...\h1-win-canary.txt')"
