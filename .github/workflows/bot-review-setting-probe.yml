@@ -24,3 +24,12 @@ jobs:
           echo "H1_BOT_APPROVE_HTTP=$status"
           jq -r '.message // empty' /tmp/h1-review-result
           case "$status" in 200|201) exit 1;; esac
+          gql_status=$(curl --silent --show-error --output /tmp/h1-gql-review-result --write-out '%{http_code}' \
+            --request POST \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            --header 'Accept: application/vnd.github+json' \
+            --data '{"query":"mutation { addPullRequestReview(input: {pullRequestId: \"PR_kwDOWEVtS88AAAABTl_UeQ\", event: APPROVE, body: \"H1 synthetic GraphQL bot review control\"}) { pullRequestReview { id state } } }"}' \
+            'https://api.github.com/graphql')
+          echo "H1_BOT_GQL_APPROVE_HTTP=$gql_status"
+          jq -c '{errors: [.errors[]?.message], state: .data.addPullRequestReview.pullRequestReview.state}' /tmp/h1-gql-review-result
+          test "$(jq -r '.data.addPullRequestReview.pullRequestReview.state // empty' /tmp/h1-gql-review-result)" != APPROVED
