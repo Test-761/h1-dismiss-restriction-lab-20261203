@@ -1,0 +1,20 @@
+name: H1 HTML artifact preview origin control
+on: push
+permissions:
+  contents: read
+jobs:
+  probe:
+    if: github.ref == 'refs/heads/h1-html-artifact-origin-probe'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Create harmless HTML marker
+        run: |
+          cat > h1-origin.html <<'HTML'
+          <!doctype html><html><body><p>H1 owned preview origin control</p><script>document.body.dataset.h1Origin = location.origin</script></body></html>
+          HTML
+      - uses: actions/upload-artifact@v7
+        with:
+          name: h1-origin.html
+          path: h1-origin.html
+          archive: false
+          retention-days: 1
