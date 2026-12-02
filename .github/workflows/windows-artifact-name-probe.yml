@@ -1,0 +1,29 @@
+name: H1 Windows artifact name path control
+on: push
+permissions:
+  contents: read
+jobs:
+  upload:
+    if: github.ref == 'refs/heads/h1-windows-artifact-name-probe'
+    runs-on: ubuntu-24.04
+    steps:
+      - run: printf 'H1_WINDOWS_ARTIFACT_CANARY_20261203\n' > h1-win-canary.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: '.. '
+          path: h1-win-canary.txt
+          retention-days: 1
+  download:
+    needs: upload
+    runs-on: windows-2022
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: '*'
+          path: h1-download-root
+          merge-multiple: false
+      - shell: pwsh
+        run: |
+          Write-Output "H1_WIN_OUTSIDE=$(Test-Path -LiteralPath 'h1-win-canary.txt')"
+          Write-Output "H1_WIN_INSIDE=$(Test-Path -LiteralPath 'h1-download-root\h1-win-canary.txt')"
+          Write-Output "H1_WIN_LITERAL=$(Test-Path -LiteralPath 'h1-download-root\.. \h1-win-canary.txt')"
