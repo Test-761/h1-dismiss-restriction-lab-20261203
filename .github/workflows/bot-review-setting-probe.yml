@@ -22,4 +22,5 @@ jobs:
             --data '{"event":"APPROVE","body":"H1 synthetic bot review setting control"}' \
             "https://api.github.com/repos/$GH_REPO/pulls/1/reviews")
           echo "H1_BOT_APPROVE_HTTP=$status"
+          jq -r '.message // empty' /tmp/h1-review-result
           case "$status" in 200|201) exit 1;; esac
