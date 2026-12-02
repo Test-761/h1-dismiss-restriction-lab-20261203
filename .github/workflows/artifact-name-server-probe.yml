@@ -1,0 +1,52 @@
+name: H1 artifact name server validation
+
+on:
+  push:
+    branches: [h1-review-dismiss-probe]
+
+permissions:
+  contents: read
+
+jobs:
+  create_control:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Submit one path-shaped artifact name to own run
+        run: |
+          python3 - <<'PY'
+          import base64
+          import json
+          import os
+          import urllib.error
+          import urllib.request
+          from urllib.parse import urlsplit
+
+          token = os.environ['ACTIONS_RUNTIME_TOKEN']
+          payload = token.split('.')[1]
+          claims = json.loads(base64.urlsafe_b64decode(payload + '=' * (-len(payload) % 4)))
+          scopes = [s.split(':') for s in claims['scp'].split(' ') if s.startswith('Actions.Results:')]
+          assert len(scopes) == 1 and len(scopes[0]) == 3
+          _, run_id, job_id = scopes[0]
+          url = urlsplit(os.environ['ACTIONS_RESULTS_URL'])
+          endpoint = f'{url.scheme}://{url.netloc}/twirp/github.actions.results.api.v1.ArtifactService/CreateArtifact'
+          body = json.dumps({
+              'workflowRunBackendId': run_id,
+              'workflowJobRunBackendId': job_id,
+              'name': '../h1-artifact-name-probe',
+              'version': 7,
+              'mimeType': 'application/zip',
+          }).encode()
+          request = urllib.request.Request(endpoint, data=body, headers={
+              'Authorization': 'Bearer ' + token,
+              'Content-Type': 'application/json',
+          })
+          try:
+              with urllib.request.urlopen(request, timeout=15) as response:
+                  result = json.load(response)
+                  print('H1_ARTIFACT_NAME_HTTP=' + str(response.status))
+                  print('H1_ARTIFACT_NAME_ACCEPTED=' + str(result.get('ok')))
+          except urllib.error.HTTPError as error:
+              result = json.loads(error.read())
+              print('H1_ARTIFACT_NAME_HTTP=' + str(error.code))
+              print('H1_ARTIFACT_NAME_ERROR=' + str(result.get('code', '')) + ':' + str(result.get('msg', '')))
+          PY
