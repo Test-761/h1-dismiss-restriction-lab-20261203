@@ -1,0 +1,25 @@
+name: H1 bot review setting control
+on: push
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  probe:
+    if: github.ref == 'refs/heads/h1-bot-review-setting-probe'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Test disabled Actions pull request approval setting
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          status=$(curl --silent --show-error --output /tmp/h1-review-result --write-out '%{http_code}' \
+            --request POST \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            --header 'Accept: application/vnd.github+json' \
+            --header 'X-GitHub-Api-Version: 2026-03-10' \
+            --data '{"event":"APPROVE","body":"H1 synthetic bot review setting control"}' \
+            "https://api.github.com/repos/$GH_REPO/pulls/1/reviews")
+          echo "H1_BOT_APPROVE_HTTP=$status"
+          case "$status" in 200|201) exit 1;; esac
