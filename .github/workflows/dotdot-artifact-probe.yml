@@ -1,0 +1,30 @@
+name: H1 dotdot artifact name boundary
+on: push
+permissions:
+  contents: read
+jobs:
+  probe:
+    if: github.ref == 'refs/heads/h1-dotdot-artifact-probe'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Create harmless artifact file
+        run: printf 'H1_DOTDOT_ARTIFACT_CANARY_20261203\n' > h1-dotdot-canary.txt
+      - name: Upload with dotdot name
+        uses: actions/upload-artifact@v7
+        with:
+          name: '..'
+          path: h1-dotdot-canary.txt
+          retention-days: 1
+      - name: Remove source before checking download placement
+        run: rm h1-dotdot-canary.txt
+      - name: Download all artifacts to a child directory
+        uses: actions/download-artifact@v8
+        with:
+          pattern: '*'
+          path: h1-download-root
+          merge-multiple: false
+      - name: Assert placement
+        run: |
+          test -f h1-dotdot-canary.txt
+          test ! -e h1-download-root/h1-dotdot-canary.txt
+          echo H1_DOTDOT_ARTIFACT_ESCAPED_DOWNLOAD_ROOT
